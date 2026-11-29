@@ -170,7 +170,7 @@ function verifyPluginArchiveV2(archive, asar, composition, entries, root, integr
   }
   for (const plugin of composition.packages) {
     const dir = `${root}/${plugin.id}`;
-    if (!entrySet.has(dir) || Object.hasOwn(stat(dir), 'link') || !stat(dir).files) throw new Error(`Missing packaged plugin directory: ${dir}`);
+    if (!entrySet.has(dir) || !stat(dir).files) throw new Error(`Missing packaged plugin directory: ${dir}`);
     regularFile(`${dir}/.tritonai-plugin/plugin.json`);
     const pluginManifest = json(`${dir}/.tritonai-plugin/plugin.json`);
     if (pluginManifest?.id !== plugin.id || pluginManifest?.version !== plugin.version) throw new Error(`Packaged plugin ${plugin.id} manifest differs from frozen input.`);

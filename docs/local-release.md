@@ -42,7 +42,7 @@ npm run release:local -- 0.3.4 --plugins v0.1.3 --skills refs/heads/main
 ```
 
 `--plugins` selects a version of the plugin repository; package IDs come from the selected
-Installer catalog. The generated candidate catalog records the plugin IDs
+Harness commit's `config/managed-plugin-catalog.json`. The generated candidate catalog records the plugin IDs
 and commit actually prepared. `--skills` selects the secure skills repository version.
 `--harness` and `--installer` also accept explicit refs when testing a reviewed fix. An
 ambiguous tag/branch name requires `refs/tags/NAME` or `refs/heads/NAME`. There is no local
