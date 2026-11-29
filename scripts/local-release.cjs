@@ -321,7 +321,7 @@ async function freeze(options, settings, ready) {
   }
   const catalog = JSON.parse(git(sources.harness.repo, 'show', `${sources.harness.commit}:config/managed-plugin-catalog.json`));
   sources.plugins = { repo: settings.repos.plugins, ...resolveRef(settings.repos.plugins, options.plugins || catalog.source.commit) };
-  const pluginIds = catalog.packages.map(p => p.pluginId);
+  const pluginIds = catalog.version === 2 ? catalog.plugins : catalog.packages.map(p => p.pluginId);
   for (const id of pluginIds) if (!ready.configuration[id] || Array.isArray(ready.configuration[id]) || typeof ready.configuration[id] !== 'object') throw new Error(`Plugin configuration is missing '${id}' in ${settings.profile.pluginConfigurationFile}`);
   const configuration = Object.fromEntries(pluginIds.map(id => [id, ready.configuration[id]]));
   return { schemaVersion: 1, scope, version: options.version, sources, pluginIds, catalogSelection: !options.plugins,

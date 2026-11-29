@@ -49,7 +49,7 @@ interface InstallResponse {
   desktopApps: DesktopApps;
   managedPlugins?: {
     source: { repository: string; ref: string; commit: string };
-    packages: Array<{ id: string; name: string; version: string; digest: string }>;
+    packages: Array<{ id: string; name: string; version: string; digest?: string }>;
   } | null;
   diagnostics?: DiagnosticsInfo;
 }

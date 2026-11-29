@@ -20,7 +20,7 @@ function validateFrozenComposition(composition) {
   assertRecordKeys(composition.source, ['repository', 'ref', 'commit'], 'source');
   const { source } = composition;
   const commit = /^[a-f0-9]{40}$/;
-  if (composition.version !== 1 || composition.kind !== 'tritonai-harness-plugin-composition'
+  if (![1, 2].includes(composition.version) || composition.kind !== 'tritonai-harness-plugin-composition'
     || !['https://github.com/dbalders/TritonAI-Plugins.git', 'https://github.com/UCSD/TritonAI-Plugins.git'].includes(source.repository)
     || typeof source.commit !== 'string' || !commit.test(source.commit)
     || typeof source.ref !== 'string'
@@ -32,15 +32,19 @@ function validateFrozenComposition(composition) {
   }
   let previousId = '';
   for (const plugin of composition.packages) {
-    assertRecordKeys(plugin, ['id', 'name', 'version', 'digest', 'files'], 'package');
+    const v2 = composition.version === 2;
+    assertRecordKeys(plugin, v2 ? ['id', 'name', 'version'] : ['id', 'name', 'version', 'digest', 'files'], 'package');
     if (typeof plugin.id !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(plugin.id)
       || plugin.id <= previousId || plugin.name !== `@tritonai/plugin-${plugin.id}`
-      || typeof plugin.version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(plugin.version)
-      || typeof plugin.digest !== 'string' || !/^[a-f0-9]{64}$/.test(plugin.digest)
-      || !Array.isArray(plugin.files) || !plugin.files.length || plugin.files.length > 512) {
+      || typeof plugin.version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(plugin.version)) {
       throw new Error('Frozen plugin composition contains invalid, unsorted, or duplicate packages.');
     }
     previousId = plugin.id;
+    if (v2) continue;
+    if (typeof plugin.digest !== 'string' || !/^[a-f0-9]{64}$/.test(plugin.digest)
+      || !Array.isArray(plugin.files) || !plugin.files.length || plugin.files.length > 512) {
+      throw new Error('Frozen plugin composition contains invalid, unsorted, or duplicate packages.');
+    }
     let previousPath = '', totalBytes = 0;
     for (const file of plugin.files) {
       assertRecordKeys(file, ['path', 'size', 'sha256'], 'file');
@@ -88,6 +92,7 @@ function verifyPluginArchive(archive, asar, composition, expectedRoot) {
   if (roots.length !== 1) throw new Error('Expected exactly one packaged plugin package root.');
   if (roots[0] !== expectedRoot) throw new Error(`Packaged plugins are outside the expected runtime root: ${expectedRoot}`);
   const root = roots[0], integrationRoot = path.posix.dirname(root);
+  if (composition.version === 2) return verifyPluginArchiveV2(archive, asar, composition, entries, root, integrationRoot);
   const expected = new Set(), directories = new Set();
   function requireParents(name) {
     for (let parent = path.posix.dirname(name); parent !== '.'; parent = path.posix.dirname(parent)) directories.add(parent);
@@ -133,6 +138,56 @@ function verifyPluginArchive(archive, asar, composition, expectedRoot) {
     }
   }
   return { files: expected.size, pluginIds: composition.packages.map(p => p.id) };
+}
+
+// Schema 2 has no per-file digests (the signed Harness bundle owns byte integrity), so check
+// that exactly the selected plugins are present, regular, and match their declared versions.
+function verifyPluginArchiveV2(archive, asar, composition, entries, root, integrationRoot) {
+  const entrySet = new Set(entries), ids = new Set(composition.packages.map(p => p.id));
+  const stat = name => asar.statFile(archive, path.normalize(name), false);
+  const json = name => JSON.parse(asar.extractFile(archive, path.normalize(name)).toString('utf8'));
+  const regularFile = name => {
+    if (!entrySet.has(name)) throw new Error(`Missing packaged plugin file: ${name}`);
+    const entry = stat(name);
+    if (Object.hasOwn(entry, 'link') || entry.files) throw new Error(`Packaged plugin file is not regular: ${name}`);
+  };
+  const manifest = `${integrationRoot}/manifest.json`;
+  if (entrySet.has(manifest)) {
+    regularFile(manifest);
+    if (!isDeepStrictEqual(json(manifest), composition)) throw new Error('Packaged plugin manifest differs from frozen input.');
+  }
+  let files = 0;
+  for (const name of entries.filter(name => name === integrationRoot || name.startsWith(`${integrationRoot}/`))) {
+    const entry = stat(name);
+    if (Object.hasOwn(entry, 'link')) throw new Error(`Packaged plugin entry is a symbolic link: ${name}`);
+    if (name === integrationRoot || name === root) {
+      if (!entry.files) throw new Error(`Packaged plugin directory is not regular: ${name}`);
+      continue;
+    }
+    if (name === manifest) continue;
+    if (!name.startsWith(`${root}/`) || !ids.has(name.slice(root.length + 1).split('/')[0])) throw new Error(`Unexpected packaged plugin entry: ${name}`);
+    if (!entry.files) files++;
+  }
+  for (const plugin of composition.packages) {
+    const dir = `${root}/${plugin.id}`;
+    if (!entrySet.has(dir) || !stat(dir).files) throw new Error(`Missing packaged plugin directory: ${dir}`);
+    regularFile(`${dir}/.tritonai-plugin/plugin.json`);
+    const pluginManifest = json(`${dir}/.tritonai-plugin/plugin.json`);
+    if (pluginManifest?.id !== plugin.id || pluginManifest?.version !== plugin.version) throw new Error(`Packaged plugin ${plugin.id} manifest differs from frozen input.`);
+    if (entrySet.has(`${dir}/artifact.json`)) {
+      regularFile(`${dir}/artifact.json`);
+      regularFile(`${dir}/plugin.mjs`);
+    } else {
+      regularFile(`${dir}/package.json`);
+      const pkg = json(`${dir}/package.json`);
+      if (pkg?.name !== plugin.name || pkg?.version !== plugin.version) throw new Error(`Packaged plugin ${plugin.id} package.json differs from frozen input.`);
+      if (Array.isArray(pluginManifest.tools) && pluginManifest.tools.length) regularFile(`${dir}/dist/index.js`);
+    }
+    for (const skill of Array.isArray(pluginManifest.skills) ? pluginManifest.skills : []) {
+      if (typeof skill?.name === 'string' && skill.name) regularFile(`${dir}/skills/${skill.name}/SKILL.md`);
+    }
+  }
+  return { files, pluginIds: composition.packages.map(p => p.id) };
 }
 
 function verifyWindowsPluginArchives(resources, asar, composition) {
