@@ -101,7 +101,7 @@ test('freeze persists Installer configuration and resume ignores changed profile
   const root = fixture(t), origin = repo(root, 'config-origin'), checkout = path.join(root, 'config-checkout');
   const original = git(origin, 'rev-parse', 'HEAD');
   save(path.join(origin, 'package.json'), { version: '0.3.3', scripts: { 'release:local': 'node scripts/local-release.cjs' } });
-  save(path.join(origin, 'config/managed-plugin-catalog.json'), { source: { commit: original }, packages: [{ pluginId: 'github' }] });
+  save(path.join(origin, 'config/managed-plugin-catalog.json'), { version: 2, source: { commit: original }, plugins: ['github'] });
   save(path.join(origin, 'scripts/verify-macos-desktop-package.ts'), {});
   save(path.join(origin, '.github/scripts/prepare-managed-plugins.cjs'), {});
   save(path.join(origin, '.github/scripts/finalize-macos-release.cjs'), {});

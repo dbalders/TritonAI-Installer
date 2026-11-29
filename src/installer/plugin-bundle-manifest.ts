@@ -33,7 +33,8 @@ function createManagedPluginBundleManifest({ source, packages }) {
 function validateManagedPluginBundleManifest(value, label = "Managed plugin composition manifest") {
   assertRecord(value, label);
   assertOnlyKeys(value, ["version", "kind", "source", "packages", "artifacts"], label);
-  if (value.version !== MANAGED_PLUGIN_BUNDLE_VERSION || value.kind !== MANAGED_PLUGIN_BUNDLE_KIND) {
+  // Harness schema 2 drops per-file digests; older published Harness releases still carry schema 1.
+  if (![1, 2].includes(value.version) || value.kind !== MANAGED_PLUGIN_BUNDLE_KIND) {
     throw new Error(`${label} has an unsupported version or kind.`);
   }
 
@@ -54,7 +55,7 @@ function validateManagedPluginBundleManifest(value, label = "Managed plugin comp
   let previousId = "";
   for (const plugin of value.packages) {
     assertRecord(plugin, `${label} package`);
-    assertOnlyKeys(plugin, ["id", "name", "version", "digest", "files"], `${label} package`);
+    assertOnlyKeys(plugin, value.version === 1 ? ["id", "name", "version", "digest", "files"] : ["id", "name", "version"], `${label} package`);
     if (typeof plugin.id !== "string" || !ID.test(plugin.id)) {
       throw new Error(`${label} contains an invalid plugin id.`);
     }
@@ -69,6 +70,7 @@ function validateManagedPluginBundleManifest(value, label = "Managed plugin comp
     if (typeof plugin.version !== "string" || !STABLE_SEMVER.test(plugin.version)) {
       throw new Error(`${label} package ${plugin.id} must use stable semantic versioning.`);
     }
+    if (value.version === 2) continue;
     if (typeof plugin.digest !== "string" || !SHA256.test(plugin.digest)) {
       throw new Error(`${label} package ${plugin.id} has an invalid digest.`);
     }

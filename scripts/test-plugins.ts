@@ -94,6 +94,10 @@ function assertCompositionContract() {
     const drifted = structuredClone(expected);
     drifted.packages[0].version = "1.0.1";
     assert.throws(() => assertMatchingPluginComposition(expected, drifted), /does not match the exact prepared/);
+    const { digest: _digest, files: _files, ...v2Package } = expected.packages[0];
+    const v2 = { ...structuredClone(expected), version: 2, packages: [v2Package] };
+    assert.deepStrictEqual(validateManagedPluginBundleManifest(v2), v2);
+    assert.throws(() => validateManagedPluginBundleManifest({ ...v2, packages: [expected.packages[0]] }), /unsupported fields/);
   });
 }
 

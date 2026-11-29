@@ -52,14 +52,14 @@ The vendoring command does not infer a version or use a moving latest-release UR
 Packaged builds use the canonical `edu.ucsd.tritonai.installer` application identifier; legacy Installer product identifiers are not migration inputs for this new product.
 
 Harness owns managed plugin selection and composition. Its reviewed stable and nightly
-catalogs pin the exact canonical Plugins source, package versions, and file digests. Plugin
+catalogs pin the exact canonical Plugins commit and the approved plugin IDs. Plugin
 changes reach Installer by publishing Harness first, then selecting that published Harness
 version here. Installer has no independent plugin catalog or plugin-source override.
 
 After all signing, notarization, and stapling, Harness publishes
 `tritonai-plugin-composition-mac-arm64.json` and `tritonai-plugin-composition-win-x64.json`.
-Each proof contains its canonical source identity, exact package selection, per-file digests,
-and filename, size, and SHA-512 binding to the final Harness artifact. Installer rejects a
+Each proof contains its canonical source identity, exact package selection and versions
+(schema 1 proofs from older Harness releases also list per-file digests), and filename, size, and SHA-512 binding to the final Harness artifact. Installer rejects a
 missing, malformed, noncanonical, or unbound proof, verifies the downloaded artifact against
 the release manifest and platform trust policy, and stores the proof as
 `tritonai-plugin-composition.json` beside that artifact. All-platform preparation also requires

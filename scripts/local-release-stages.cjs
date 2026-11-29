@@ -114,9 +114,11 @@ async function prepare(candidateFile) {
     const manifest = read(path.join(producerRoot, '.release-input/plugins/manifest.json'));
     if (candidate.catalogSelection) {
       const catalog = read(path.join(producerRoot, 'config/managed-plugin-catalog.json'));
-      // The commit pin is immutable; compare package bytes independently of branch spelling.
+      // The commit pin is immutable; compare the selection independently of branch spelling.
       const actual = vendor.createLocalCandidatePluginCatalog(manifest);
-      if (JSON.stringify(actual.packages) !== JSON.stringify(catalog.packages) || actual.source.commit !== catalog.source.commit) throw new Error('Selected default plugin bytes differ from the reviewed catalog.');
+      // Schema 2 catalogs approve plugin ids at a commit; schema 1 also pinned package bytes.
+      const selection = value => value.version === 2 ? value.plugins : value.packages;
+      if (!Array.isArray(selection(catalog)) || JSON.stringify(selection(actual)) !== JSON.stringify(selection(catalog)) || actual.source.commit !== catalog.source.commit) throw new Error('Selected default plugins differ from the reviewed catalog.');
     }
     const generated = path.join(producerRoot, '.release-input/plugins');
     if (fs.existsSync(pluginInput)) {
