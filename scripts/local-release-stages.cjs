@@ -72,6 +72,13 @@ async function applyVersion(cwd, source, kind, version, node) {
   return git(cwd, 'rev-parse', 'HEAD');
 }
 
+// Schema 2 catalogs approve plugin ids at a commit; schema 1 also pinned package bytes.
+function assertCatalogSelection(actual, catalog) {
+  const selection = value => value.version === 2 ? value.plugins : value.packages;
+  if (!Array.isArray(selection(catalog)) || JSON.stringify(selection(actual)) !== JSON.stringify(selection(catalog))
+    || actual.source.commit !== catalog.source.commit) throw new Error('Selected default plugins differ from the reviewed catalog.');
+}
+
 async function prepare(candidateFile) {
   const candidate = read(candidateFile), root = path.dirname(candidateFile), { sources, tools } = candidate;
   const kinds = candidate.scope === 'harness' ? ['harness'] : ['harness', 'installer'];
@@ -116,9 +123,7 @@ async function prepare(candidateFile) {
       const catalog = read(path.join(producerRoot, 'config/managed-plugin-catalog.json'));
       // The commit pin is immutable; compare the selection independently of branch spelling.
       const actual = vendor.createLocalCandidatePluginCatalog(manifest);
-      // Schema 2 catalogs approve plugin ids at a commit; schema 1 also pinned package bytes.
-      const selection = value => value.version === 2 ? value.plugins : value.packages;
-      if (!Array.isArray(selection(catalog)) || JSON.stringify(selection(actual)) !== JSON.stringify(selection(catalog)) || actual.source.commit !== catalog.source.commit) throw new Error('Selected default plugins differ from the reviewed catalog.');
+      assertCatalogSelection(actual, catalog);
     }
     const generated = path.join(producerRoot, '.release-input/plugins');
     if (fs.existsSync(pluginInput)) {
@@ -284,4 +289,4 @@ async function stage(id, candidateFile) {
 }
 
 if (require.main === module) stage(process.argv[2], path.resolve(process.argv[3])).catch(error => { console.error(error.message); process.exitCode = failureExitCode(error); });
-module.exports = { executeWithEnvironment, command, ensureWorktree, assertVersionOnly, applyVersion, prepare, harnessFiles, installerFiles, makeBuildRecipe, platformEnvironment, stage };
+module.exports = { assertCatalogSelection, executeWithEnvironment, command, ensureWorktree, assertVersionOnly, applyVersion, prepare, harnessFiles, installerFiles, makeBuildRecipe, platformEnvironment, stage };

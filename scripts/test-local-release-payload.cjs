@@ -161,7 +161,7 @@ test('Harness archive tool supports NSIS and 7z decoding', async () => {
 });
 
 test('schema 2 compositions verify the selected plugins by manifest and version', async t => {
-  const v2 = (version = '1.0.0', extra = false) => fixture(t, (plugins, _source, composition) => {
+  const v2 = (version = '1.0.0', extra = false, modify = () => {}) => fixture(t, (plugins, _source, composition) => {
     composition.version = 2;
     delete composition.packages[0].digest; delete composition.packages[0].files;
     const dir = path.join(plugins, 'packages/github');
@@ -169,6 +169,7 @@ test('schema 2 compositions verify the selected plugins by manifest and version'
     fs.writeFileSync(path.join(dir, '.tritonai-plugin/plugin.json'), JSON.stringify({ id: 'github', version }));
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: '@tritonai/plugin-github', version: '1.0.0' }));
     if (extra) fs.mkdirSync(path.join(plugins, 'packages/tableau'));
+    modify(dir);
   });
   const valid = await v2();
   assert.deepEqual(verifyPluginArchive(valid.archive, asar, valid.composition), { files: 3, pluginIds: ['github'] });
@@ -176,4 +177,12 @@ test('schema 2 compositions verify the selected plugins by manifest and version'
   assert.throws(() => verifyPluginArchive(drifted.archive, asar, drifted.composition), /manifest differs/);
   const unselected = await v2('1.0.0', true);
   assert.throws(() => verifyPluginArchive(unselected.archive, asar, unselected.composition), /Unexpected packaged plugin entry/);
+  const sdk = await v2('1.0.0', false, dir => { fs.writeFileSync(path.join(dir, 'artifact.json'), '{}'); fs.writeFileSync(path.join(dir, 'plugin.mjs'), ''); });
+  assert.equal(verifyPluginArchive(sdk.archive, asar, sdk.composition).pluginIds[0], 'github');
+  const sdkWithoutEntry = await v2('1.0.0', false, dir => fs.writeFileSync(path.join(dir, 'artifact.json'), '{}'));
+  assert.throws(() => verifyPluginArchive(sdkWithoutEntry.archive, asar, sdkWithoutEntry.composition), /Missing packaged plugin file: .*plugin\.mjs/);
+  const missingSkill = await v2('1.0.0', false, dir => fs.writeFileSync(path.join(dir, '.tritonai-plugin/plugin.json'), JSON.stringify({ id: 'github', version: '1.0.0', skills: [{ name: 'triage' }] })));
+  assert.throws(() => verifyPluginArchive(missingSkill.archive, asar, missingSkill.composition), /Missing packaged plugin file: .*skills\/triage\/SKILL\.md/);
+  const linked = await v2('1.0.0', false, dir => fs.symlinkSync('index.js', path.join(dir, 'linked.js')));
+  assert.throws(() => verifyPluginArchive(linked.archive, asar, linked.composition), /symbolic link/);
 });

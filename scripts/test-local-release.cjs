@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { parseArgs, resolveRef, profileFor, rustTools, cleanEnvironment, installerConfigurationEnvironment, frozenInstallerEnvironment, inspectHostCommands, assertResumeSelections, candidateEnvironment, macSigningEnvironment, freeze, freezeTools, assertToolIdentities, hash, save, failureExitCode } = require('./local-release.cjs');
-const { makeBuildRecipe, assertVersionOnly, executeWithEnvironment } = require('./local-release-stages.cjs');
+const { makeBuildRecipe, assertVersionOnly, executeWithEnvironment, assertCatalogSelection } = require('./local-release-stages.cjs');
 const { run } = require('./release-runner.cjs');
 
 function fixture(t) {
@@ -343,4 +343,15 @@ test('Harness-only recipe has no Installer or skills work and handoff preserves 
   assert(report.artifacts.every(artifact => /^[a-f0-9]{64}$/.test(artifact.sha256)));
   assert(handoff.outputs.every(output => fs.existsSync(output)));
   await assert.rejects(stage('installer-mac', file), /excluded/);
+});
+
+test('default plugin selection must match the reviewed catalog ids and commit', () => {
+  const source = { commit: 'a'.repeat(40) };
+  const catalog = { version: 2, source, plugins: ['github', 'n8n'] };
+  assert.doesNotThrow(() => assertCatalogSelection({ ...catalog }, catalog));
+  assert.throws(() => assertCatalogSelection({ ...catalog, plugins: ['github'] }, catalog), /differ from the reviewed catalog/);
+  assert.throws(() => assertCatalogSelection({ ...catalog, source: { commit: 'b'.repeat(40) } }, catalog), /differ/);
+  assert.throws(() => assertCatalogSelection({ version: 2, source }, { version: 2, source }), /differ/);
+  const v1 = { version: 1, source, packages: [{ pluginId: 'github', digest: 'c'.repeat(64) }] };
+  assert.doesNotThrow(() => assertCatalogSelection(structuredClone(v1), v1));
 });
