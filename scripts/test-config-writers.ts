@@ -445,7 +445,7 @@ function assertFrontierSessionRouteColumnsStayCoherent() {
       "running",
       null,
       JSON.stringify({
-        model: "api-deepseek-v4-flash",
+        model: "api-default",
         modelSelection: { instanceId: "codex", model: "gpt-5.6-sol" }
       })
     );
@@ -542,7 +542,8 @@ function assertFrontierOnlyCatalogExcludesOnPremModels() {
       customModels.every((model) => UCSD.modelRoute(model) === "frontier"),
       "frontier-only credentials must not expose on-prem models"
     );
-    assert(!customModels.includes("api-deepseek-v4-flash"));
+    assert(!customModels.includes("api-default"));
+    assert(!customModels.includes("api-heavy"));
     assert.deepStrictEqual(
       Object.keys(settings.providers.codex.customModelMetadata).sort(),
       [...customModels].sort()
@@ -571,7 +572,7 @@ function assertFrontierOnlyCatalogExcludesOnPremModels() {
       VALUES (?, ?)
     `).run(
       "thread-on-prem",
-      JSON.stringify({ instanceId: "codex", model: "api-deepseek-v4-flash" })
+      JSON.stringify({ instanceId: "codex", model: "api-default" })
     );
     db.prepare(`
       INSERT INTO provider_session_runtime (
@@ -582,7 +583,7 @@ function assertFrontierOnlyCatalogExcludesOnPremModels() {
       "codex",
       "codex",
       JSON.stringify({
-        model: "api-deepseek-v4-flash",
+        model: "api-default",
         modelSelection: settings.textGenerationModelSelection,
         customRuntimeField: { keep: true }
       })

@@ -4,12 +4,17 @@ const { defaultAppRoot } = require("./app-root");
 
 const MANAGED_CONFIG_FILE = "managed-config.json";
 const DEFAULT_BASE_URL = "https://example.invalid/v1";
-const DEFAULT_RESTRICTED_CODEX_MODEL = "api-glm-5.3-flash";
+const DEFAULT_RESTRICTED_CODEX_MODEL = "api-default";
 const DEFAULT_CODEX_MODEL = DEFAULT_RESTRICTED_CODEX_MODEL;
 const LEGACY_CODEX_MODEL_REPLACEMENTS = {
-  "api-gemma-4-31b": "api-muse-glimmer-30b",
-  "onyx-muse-glimmer-30b": "api-muse-glimmer-30b",
-  "api-glm-5.2": "api-glm-5.3",
+  "api-glm-5.3-flash": "api-default",
+  "api-glm-5.3": "api-heavy",
+  "api-gemma-4-31b": "api-default",
+  "onyx-muse-glimmer-30b": "api-default",
+  "api-muse-glimmer-30b": "api-default",
+  "api-glm-5.2": "api-heavy",
+  "api-deepseek-v4-flash": "api-default",
+  "glm-5.3-flash-test": "api-default",
   "gpt-5.5": "gpt-6.1-sol",
   "gpt-5.6-luna": "gpt-6.1-sol",
   "gpt-5.6-sol": "gpt-6.1-sol",
@@ -17,39 +22,7 @@ const LEGACY_CODEX_MODEL_REPLACEMENTS = {
   "claude-opus-4-8": "claude-opus-5-5",
   "claude-opus-5": "claude-opus-5-5"
 };
-const TRITONAI_CODEX_MODEL_CAPABILITIES = {
-  optionDescriptors: [
-    {
-      id: "reasoningEffort",
-      label: "Reasoning",
-      type: "select",
-      options: [
-        { id: "minimal", label: "Minimal" },
-        { id: "low", label: "Low" },
-        { id: "medium", label: "Medium", isDefault: true },
-        { id: "high", label: "High" }
-      ],
-      currentValue: "medium"
-    }
-  ]
-};
-const withInputModalities = (inputModalities) => ({
-  ...TRITONAI_CODEX_MODEL_CAPABILITIES,
-  inputModalities
-});
-const GLM_CODEX_MODEL_CAPABILITIES = {
-  inputModalities: ["text"],
-  optionDescriptors: [
-    {
-      id: "reasoningEffort",
-      label: "Reasoning",
-      type: "select",
-      options: [{ id: "high", label: "High", isDefault: true }],
-      currentValue: "high"
-    }
-  ]
-};
-const FLASH_CODEX_MODEL_CAPABILITIES = {
+const ON_PREM_CODEX_MODEL_CAPABILITIES = {
   inputModalities: ["text", "image"],
   optionDescriptors: [
     {
@@ -59,39 +32,27 @@ const FLASH_CODEX_MODEL_CAPABILITIES = {
       options: [
         { id: "low", label: "Low" },
         { id: "high", label: "High", isDefault: true },
-        { id: "xhigh", label: "Extra High" }
+        { id: "max", label: "Max" }
       ],
       currentValue: "high"
     }
   ]
 };
 const DEFAULT_CODEX_MODELS = {
-  "api-glm-5.3-flash": {
-    id: "api-glm-5.3-flash",
-    name: "GLM 5.3 Flash",
-    shortName: "Flash",
-    capabilities: FLASH_CODEX_MODEL_CAPABILITIES,
+  "api-default": {
+    id: "api-default",
+    name: "Default",
+    shortName: "Default",
+    roleHint: "Work / Tasks",
+    capabilities: ON_PREM_CODEX_MODEL_CAPABILITIES,
     availableToRestrictedKeys: true
   },
-  "api-deepseek-v4-flash": {
-    id: "api-deepseek-v4-flash",
-    name: "DeepSeek v4 Flash",
-    shortName: "DeepSeek",
-    capabilities: withInputModalities(["text"]),
-    availableToRestrictedKeys: true
-  },
-  "api-glm-5.3": {
-    id: "api-glm-5.3",
-    name: "GLM 5.3",
-    shortName: "GLM",
-    capabilities: GLM_CODEX_MODEL_CAPABILITIES,
-    availableToRestrictedKeys: true
-  },
-  "api-muse-glimmer-30b": {
-    id: "api-muse-glimmer-30b",
-    name: "Glimmer 30B",
-    shortName: "Glimmer",
-    capabilities: withInputModalities(["text", "image"]),
+  "api-heavy": {
+    id: "api-heavy",
+    name: "Heavy",
+    shortName: "Heavy",
+    roleHint: "Build / Code",
+    capabilities: ON_PREM_CODEX_MODEL_CAPABILITIES,
     availableToRestrictedKeys: true
   },
   "gpt-6-astra": {

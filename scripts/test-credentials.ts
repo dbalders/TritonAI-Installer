@@ -124,10 +124,10 @@ async function main() {
   );
 
   assert.deepStrictEqual(classifyModelAccess({
-    data: [{ id: "api-deepseek-v4-flash" }, { id: "gpt-6.1-sol" }]
+    data: [{ id: "api-default" }, { id: "gpt-6.1-sol" }]
   }), { onPrem: true, frontier: true });
   assert.deepStrictEqual(classifyModelAccess({
-    data: [{ id: "api-glm-5.3" }]
+    data: [{ id: "api-heavy" }]
   }), { onPrem: true, frontier: false });
   assert.deepStrictEqual(
     await probeFallbackModelAccess(
