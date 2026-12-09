@@ -79,10 +79,8 @@ const {
 
 const EXPECTED_CODEX_MODELS = Object.keys(UCSD.codexModels);
 const EXPECTED_RESTRICTED_CODEX_MODELS = [
-  "api-glm-5.3-flash",
-  "api-deepseek-v4-flash",
-  "api-glm-5.3",
-  "api-muse-glimmer-30b"
+  "api-default",
+  "api-heavy"
 ];
 
 function expectedCodexModelMetadata(modelSlugs) {
@@ -94,6 +92,7 @@ function expectedCodexModelMetadata(modelSlugs) {
         {
           name: model.name,
           ...(model.shortName ? { shortName: model.shortName } : {}),
+          ...(model.roleHint ? { roleHint: model.roleHint } : {}),
           ...(model.capabilities !== undefined ? { capabilities: model.capabilities } : {})
         }
       ];
@@ -184,8 +183,8 @@ function assertManagedConfigIncludesAccessRequestUrl() {
     UCSD_AI_BASE_URL: "https://packaged.example.invalid/v1"
   });
   assert.strictEqual(defaultConfig.apiDocsUrl, DEFAULT_API_DOCS_URL);
-  assert.strictEqual(defaultConfig.codexModel, "api-glm-5.3-flash");
-  assert.strictEqual(defaultConfig.restrictedCodexModel, "api-glm-5.3-flash");
+  assert.strictEqual(defaultConfig.codexModel, "api-default");
+  assert.strictEqual(defaultConfig.restrictedCodexModel, "api-default");
 
   const overrideConfig = createManagedConfig({
     UCSD_AI_BASE_URL: "https://packaged.example.invalid/v1",
@@ -281,22 +280,17 @@ async function assertEnvironmentIsHarnessScoped() {
 
 function assertManagedModelDefaultsUseFlash() {
   resetManagedConfigForTests();
-  assert.strictEqual(UCSD.codexModel, "api-glm-5.3-flash");
-  assert.strictEqual(UCSD.restrictedCodexModel, "api-glm-5.3-flash");
-  assert.strictEqual(UCSD.codexModels["api-glm-5.3-flash"].name, "GLM 5.3 Flash");
-  assert.strictEqual(UCSD.codexModels["api-glm-5.3-flash"].shortName, "Flash");
-  assert.strictEqual(UCSD.codexModels["api-glm-5.3-flash"].availableToRestrictedKeys, true);
-  assert.strictEqual(UCSD.codexModels["api-deepseek-v4-flash"].name, "DeepSeek v4 Flash");
-  assert.strictEqual(UCSD.codexModels["api-deepseek-v4-flash"].shortName, "DeepSeek");
-  assert.strictEqual(
-    UCSD.codexModels["api-deepseek-v4-flash"].availableToRestrictedKeys,
-    true
-  );
-  assert.strictEqual(UCSD.codexModels["api-glm-5.3"].name, "GLM 5.3");
-  assert.strictEqual(UCSD.codexModels["api-glm-5.3"].shortName, "GLM");
-  assert.strictEqual(UCSD.codexModels["api-glm-5.3"].availableToRestrictedKeys, true);
-  assert.deepStrictEqual(UCSD.codexModels[UCSD.codexModel].capabilities.inputModalities, ["text", "image"]);
-  assert.deepStrictEqual(UCSD.codexModels["api-glm-5.3-flash"].capabilities.optionDescriptors, [
+  assert.strictEqual(UCSD.codexModel, "api-default");
+  assert.strictEqual(UCSD.restrictedCodexModel, "api-default");
+  assert.strictEqual(UCSD.codexModels["api-default"].name, "Default");
+  assert.strictEqual(UCSD.codexModels["api-default"].shortName, "Default");
+  assert.strictEqual(UCSD.codexModels["api-default"].roleHint, "Work / Tasks");
+  assert.strictEqual(UCSD.codexModels["api-default"].availableToRestrictedKeys, true);
+  assert.strictEqual(UCSD.codexModels["api-heavy"].name, "Heavy");
+  assert.strictEqual(UCSD.codexModels["api-heavy"].shortName, "Heavy");
+  assert.strictEqual(UCSD.codexModels["api-heavy"].roleHint, "Build / Code");
+  assert.strictEqual(UCSD.codexModels["api-heavy"].availableToRestrictedKeys, true);
+  const expectedReasoningDescriptors = [
     {
       id: "reasoningEffort",
       label: "Reasoning",
@@ -304,28 +298,15 @@ function assertManagedModelDefaultsUseFlash() {
       options: [
         { id: "low", label: "Low" },
         { id: "high", label: "High", isDefault: true },
-        { id: "xhigh", label: "Extra High" }
+        { id: "max", label: "Max" }
       ],
       currentValue: "high"
     }
-  ]);
-  assert.deepStrictEqual(UCSD.codexModels["api-glm-5.3"].capabilities.inputModalities, ["text"]);
-  assert.deepStrictEqual(UCSD.codexModels["api-glm-5.3"].capabilities.optionDescriptors, [
-    {
-      id: "reasoningEffort",
-      label: "Reasoning",
-      type: "select",
-      options: [{ id: "high", label: "High", isDefault: true }],
-      currentValue: "high"
-    }
-  ]);
-  assert.strictEqual(UCSD.codexModels["api-muse-glimmer-30b"].name, "Glimmer 30B");
-  assert.strictEqual(UCSD.codexModels["api-muse-glimmer-30b"].shortName, "Glimmer");
-  assert.strictEqual(UCSD.codexModels["api-muse-glimmer-30b"].availableToRestrictedKeys, true);
-  assert.deepStrictEqual(UCSD.codexModels["api-muse-glimmer-30b"].capabilities.inputModalities, [
-    "text",
-    "image"
-  ]);
+  ];
+  assert.deepStrictEqual(UCSD.codexModels["api-default"].capabilities.inputModalities, ["text", "image"]);
+  assert.deepStrictEqual(UCSD.codexModels["api-default"].capabilities.optionDescriptors, expectedReasoningDescriptors);
+  assert.deepStrictEqual(UCSD.codexModels["api-heavy"].capabilities.inputModalities, ["text", "image"]);
+  assert.deepStrictEqual(UCSD.codexModels["api-heavy"].capabilities.optionDescriptors, expectedReasoningDescriptors);
   assert.strictEqual(UCSD.codexModels["gpt-6-astra"].name, "GPT-6 Astra");
   assert.strictEqual(UCSD.codexModels["gpt-6.1-sol"].name, "GPT-6.1 Sol");
   assert.strictEqual(UCSD.codexModels["claude-opus-5-5"].name, "Claude Opus 5.5");
@@ -371,13 +352,13 @@ function assertManagedConfigPrefersPackagedEndpoint() {
     resetManagedConfigForTests();
     assert.throws(
       () => UCSD.codexModels,
-      /codexModels must include the configured default model: api-glm-5.3-flash/
+      /codexModels must include the configured default model: api-default/
     );
 
     fs.writeFileSync(configPath, JSON.stringify({
       baseUrl: "https://packaged.example.invalid/v1",
       codexModel: "gpt-6.1-sol",
-      restrictedCodexModel: "api-glm-5.3",
+      restrictedCodexModel: "api-heavy",
       codexModels: {
         "gpt-6.1-sol": { id: "gpt-6.1-sol", name: "GPT-6.1 Sol" }
       }
@@ -385,7 +366,7 @@ function assertManagedConfigPrefersPackagedEndpoint() {
     resetManagedConfigForTests();
     assert.throws(
       () => UCSD.codexModels,
-      /codexModels must include the configured restricted fallback model: api-glm-5.3/
+      /codexModels must include the configured restricted fallback model: api-heavy/
     );
 
     fs.writeFileSync(configPath, JSON.stringify({
@@ -423,7 +404,7 @@ async function assertExternalDefaultRespectsCapabilityProbe() {
 
   process.env.UCSD_ALLOW_MANAGED_CONFIG_ENV = "1";
   process.env.UCSD_CODEX_MODEL = "gpt-6.1-sol";
-  process.env.UCSD_RESTRICTED_CODEX_MODEL = "api-deepseek-v4-flash";
+  process.env.UCSD_RESTRICTED_CODEX_MODEL = "api-default";
   resetManagedConfigForTests();
 
   try {
@@ -1412,9 +1393,9 @@ function assertT3DefaultsPatcherRespectsModelAccess() {
         model: "claude-opus-4-8",
         options: [{ id: "reasoningEffort", value: "high" }]
       };
-      const deepSeekSelection = {
+      const preservedOnPremSelection = {
         instanceId: "codex-work",
-        model: "api-deepseek-v4-flash",
+        model: "api-heavy",
         options: [{ id: "reasoningEffort", value: "high" }]
       };
       const legacyGlmSelection = {
@@ -1431,12 +1412,20 @@ function assertT3DefaultsPatcherRespectsModelAccess() {
         JSON.stringify(opusSelection)
       );
       db.prepare("INSERT INTO projection_threads (thread_id, model_selection_json) VALUES (?, ?)").run(
-        "thread-deepseek",
-        JSON.stringify(deepSeekSelection)
+        "thread-heavy",
+        JSON.stringify(preservedOnPremSelection)
       );
       db.prepare("INSERT INTO projection_threads (thread_id, model_selection_json) VALUES (?, ?)").run(
         "thread-glm-5-2",
         JSON.stringify(legacyGlmSelection)
+      );
+      db.prepare("INSERT INTO projection_threads (thread_id, model_selection_json) VALUES (?, ?)").run(
+        "thread-glm-5-3-flash",
+        JSON.stringify({ ...legacyGlmSelection, model: "api-glm-5.3-flash" })
+      );
+      db.prepare("INSERT INTO projection_threads (thread_id, model_selection_json) VALUES (?, ?)").run(
+        "thread-glm-5-3",
+        JSON.stringify({ ...legacyGlmSelection, model: "api-glm-5.3" })
       );
       db.prepare("INSERT INTO projection_threads (thread_id, model_selection_json) VALUES (?, ?)").run(
         "thread-gemma",
@@ -1487,15 +1476,25 @@ function assertT3DefaultsPatcherRespectsModelAccess() {
           "SELECT model_selection_json FROM projection_threads WHERE thread_id = ?"
         ).get("thread-opus").model_selection_json
       );
-      const preservedDeepSeekSelection = JSON.parse(
+      const preservedHeavySelection = JSON.parse(
         patched.prepare(
           "SELECT model_selection_json FROM projection_threads WHERE thread_id = ?"
-        ).get("thread-deepseek").model_selection_json
+        ).get("thread-heavy").model_selection_json
       );
       const migratedGlmSelection = JSON.parse(
         patched.prepare(
           "SELECT model_selection_json FROM projection_threads WHERE thread_id = ?"
         ).get("thread-glm-5-2").model_selection_json
+      );
+      const migratedGlmFlashSelection = JSON.parse(
+        patched.prepare(
+          "SELECT model_selection_json FROM projection_threads WHERE thread_id = ?"
+        ).get("thread-glm-5-3-flash").model_selection_json
+      );
+      const migratedGlm53Selection = JSON.parse(
+        patched.prepare(
+          "SELECT model_selection_json FROM projection_threads WHERE thread_id = ?"
+        ).get("thread-glm-5-3").model_selection_json
       );
       const migratedGemmaSelection = JSON.parse(
         patched.prepare(
@@ -1505,7 +1504,7 @@ function assertT3DefaultsPatcherRespectsModelAccess() {
       assert.deepStrictEqual(migratedGemmaSelection, {
         ...legacyGlmSelection,
         instanceId: "codex",
-        model: "api-muse-glimmer-30b"
+        model: "api-default"
       });
       const migratedGlimmerSelection = JSON.parse(
         patched.prepare(
@@ -1515,7 +1514,7 @@ function assertT3DefaultsPatcherRespectsModelAccess() {
       assert.deepStrictEqual(migratedGlimmerSelection, {
         ...legacyGlmSelection,
         instanceId: "codex",
-        model: "api-muse-glimmer-30b"
+        model: "api-default"
       });
       patched.close();
       assert.deepStrictEqual(selection, {
@@ -1529,14 +1528,24 @@ function assertT3DefaultsPatcherRespectsModelAccess() {
         model: externalModelsEnabled ? "claude-opus-5-5" : UCSD.restrictedCodexModel
       });
       assert.deepStrictEqual(
-        preservedDeepSeekSelection,
-        { ...deepSeekSelection, instanceId: "codex" },
-        "upgrades must preserve an explicit DeepSeek model while routing it on premises"
+        preservedHeavySelection,
+        { ...preservedOnPremSelection, instanceId: "codex" },
+        "upgrades must preserve an explicit api-heavy model while routing it on premises"
       );
       assert.deepStrictEqual(
         migratedGlmSelection,
-        { ...legacyGlmSelection, instanceId: "codex", model: "api-glm-5.3" },
-        "upgrades must migrate an explicit GLM 5.2 selection to GLM 5.3"
+        { ...legacyGlmSelection, instanceId: "codex", model: "api-heavy" },
+        "upgrades must migrate an explicit GLM 5.2 selection to api-heavy"
+      );
+      assert.deepStrictEqual(
+        migratedGlmFlashSelection,
+        { ...legacyGlmSelection, instanceId: "codex", model: "api-default" },
+        "upgrades must migrate an explicit GLM 5.3 Flash selection to api-default"
+      );
+      assert.deepStrictEqual(
+        migratedGlm53Selection,
+        { ...legacyGlmSelection, instanceId: "codex", model: "api-heavy" },
+        "upgrades must migrate an explicit GLM 5.3 selection to api-heavy"
       );
     } finally {
       fs.rmSync(tempRoot, { recursive: true, force: true });
@@ -1579,10 +1588,8 @@ function assertT3CodeUcsdCustomModelsAreCanonical() {
 
     assert.deepStrictEqual(customModels, EXPECTED_CODEX_MODELS);
     assert.deepStrictEqual(customModels, [
-      "api-glm-5.3-flash",
-      "api-deepseek-v4-flash",
-      "api-glm-5.3",
-      "api-muse-glimmer-30b",
+      "api-default",
+      "api-heavy",
       "gpt-6-astra",
       "gpt-6.1-sol",
       "claude-opus-5-5"

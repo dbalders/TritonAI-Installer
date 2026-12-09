@@ -1473,6 +1473,9 @@ function getCodexModelMetadata(paths) {
           ...(typeof descriptor.shortName === "string"
             ? { shortName: descriptor.shortName }
             : {}),
+          ...(typeof descriptor.roleHint === "string"
+            ? { roleHint: descriptor.roleHint }
+            : {}),
           ...(descriptor.capabilities !== undefined
             ? { capabilities: descriptor.capabilities }
             : {})
