@@ -2,7 +2,7 @@
 
 Cross-platform Electron installer for [**TritonAI Harness**](https://github.com/dbalders/TritonAI-Harness) on macOS and Windows. The packaged app is named **TritonAI Installer** and gives UC San Diego users a guided setup without requiring a system Node.js installation or manual configuration.
 
-Created and maintained by David Balderston for UC San Diego.
+Created and maintained by [David Balderston](https://github.com/dbalders) at UC San Diego as part of [TritonAI Harness](https://github.com/dbalders/TritonAI-Harness).
 
 The installer:
 
