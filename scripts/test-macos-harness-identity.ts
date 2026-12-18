@@ -5,7 +5,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const {
   EXPECTED_MAC_HARNESS_BUNDLE_ID,
-  EXPECTED_MAC_HARNESS_TEAM_ID,
+  EXPECTED_MAC_HARNESS_TEAM_IDS,
   MACOS_CODESIGN_PATH,
   MACOS_PLUTIL_PATH,
   MAC_HARNESS_DESIGNATED_REQUIREMENT,
@@ -58,11 +58,13 @@ function assertNativeCodesignRejectsAnUnexpectedPublisher() {
 }
 
 function assertPublisherRequirementIsPinnedAndRotationSafe() {
-  assert.strictEqual(EXPECTED_MAC_HARNESS_TEAM_ID, "DTZW32QN7F");
+  assert.deepStrictEqual(EXPECTED_MAC_HARNESS_TEAM_IDS, ["DTZW32QN7F", "G789749RTK"]);
   assert.strictEqual(EXPECTED_MAC_HARNESS_BUNDLE_ID, "edu.ucsd.tritonai.harness");
   assert(MAC_HARNESS_DESIGNATED_REQUIREMENT.includes("anchor apple generic"));
   assert(MAC_HARNESS_DESIGNATED_REQUIREMENT.includes(`identifier "${EXPECTED_MAC_HARNESS_BUNDLE_ID}"`));
-  assert(MAC_HARNESS_DESIGNATED_REQUIREMENT.includes(`certificate leaf[subject.OU] = "${EXPECTED_MAC_HARNESS_TEAM_ID}"`));
+  assert(MAC_HARNESS_DESIGNATED_REQUIREMENT.endsWith(
+    ' and (certificate leaf[subject.OU] = "DTZW32QN7F" or certificate leaf[subject.OU] = "G789749RTK")'
+  ), "only the listed Harness teams may satisfy the publisher requirement");
   assert(!/certificate\s+leaf\s*=|cdhash|sha-?\d|fingerprint/i.test(MAC_HARNESS_DESIGNATED_REQUIREMENT));
 
   const commands = macHarnessCodesignVerificationArgs("/fixture/TritonAI Harness.app");
