@@ -44,7 +44,9 @@ The first-pass guardrails are config-level and file-level:
 
 ## macOS Harness publisher rotation
 
-Routine Developer ID certificate renewal needs no Installer change when the Team ID and bundle identifier remain the same. A proposed Team ID or bundle identifier change is a security-contract change: review the new public identifier and Apple signing evidence, update the pinned constants and positive/negative tests in one PR, and validate a signed Harness artifact before accepting it. Roll back a mistaken rotation by reverting that identifier change and rebuilding the Installer; do not bypass the native requirement or temporarily accept multiple publishers.
+Routine Developer ID certificate renewal needs no Installer change when the Team ID and bundle identifier remain the same. A proposed Team ID or bundle identifier change is a security-contract change: review the new public identifier and Apple signing evidence, update the pinned constants and positive/negative tests in one PR, and validate a signed Harness artifact before accepting it.
+
+The one approved multi-team period is Harness's move from `DTZW32QN7F` to UC San Diego's `G789749RTK`. Both teams are accepted while Harness ships bridge releases signed by `DTZW32QN7F` and then releases signed by `G789749RTK`, so an Installer may vendor or find either. Remove `DTZW32QN7F` in a later reviewed change once Harness no longer signs with it. Do not accept any other additional publisher. Roll back a mistaken rotation by reverting that identifier change and rebuilding the Installer; never bypass the native requirement.
 
 ## Permissions
 
