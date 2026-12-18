@@ -1,13 +1,15 @@
 const path = require("path");
 
-const EXPECTED_MAC_HARNESS_TEAM_ID = "DTZW32QN7F";
+// Harness signing moves from David Balderston (DTZW32QN7F) to UC San Diego (G789749RTK).
+// Releases from either team are the same publisher during and after that transition.
+const EXPECTED_MAC_HARNESS_TEAM_IDS = ["DTZW32QN7F", "G789749RTK"];
 const EXPECTED_MAC_HARNESS_BUNDLE_ID = "edu.ucsd.tritonai.harness";
 const MACOS_CODESIGN_PATH = "/usr/bin/codesign";
 const MACOS_PLUTIL_PATH = "/usr/bin/plutil";
 const MAC_HARNESS_DESIGNATED_REQUIREMENT = [
   "anchor apple generic",
   `identifier "${EXPECTED_MAC_HARNESS_BUNDLE_ID}"`,
-  `certificate leaf[subject.OU] = "${EXPECTED_MAC_HARNESS_TEAM_ID}"`
+  `(${EXPECTED_MAC_HARNESS_TEAM_IDS.map((team) => `certificate leaf[subject.OU] = "${team}"`).join(" or ")})`
 ].join(" and ");
 
 function macHarnessCodesignVerificationArgs(appPath) {
@@ -45,7 +47,7 @@ function assertExpectedMacHarnessBundleIdentifier(actualBundleIdentifier) {
 }
 
 module.exports = {
-  EXPECTED_MAC_HARNESS_TEAM_ID,
+  EXPECTED_MAC_HARNESS_TEAM_IDS,
   EXPECTED_MAC_HARNESS_BUNDLE_ID,
   MACOS_CODESIGN_PATH,
   MACOS_PLUTIL_PATH,
